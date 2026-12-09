@@ -1,0 +1,24 @@
+{
+  "originHash" : "a8c352de0a4a85ba3a5a4d5f8b22477319724254a3bd9dbd9a6f472f2d521a5b",
+  "pins" : [
+    {
+      "identity" : "convex-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/get-convex/convex-swift",
+      "state" : {
+        "revision" : "84c43590635c1b50a4465e2be1c0bb43f0fd7481",
+        "version" : "0.9.0"
+      }
+    },
+    {
+      "identity" : "specs",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/webrtc-sdk/Specs",
+      "state" : {
+        "revision" : "60d4a7b8846476a6d586c48a37fb1d236af700f9",
+        "version" : "150.7871.9"
+      }
+    }
+  ],
+  "version" : 3
+}
