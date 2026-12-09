@@ -2,6 +2,10 @@
 
 What changed in the `Onjoss` Swift package for your app. Docs: https://onjoss.app/en/docs/versions
 
+## 0.1.2 (2026-12-09)
+
+- The README reports a configuration error instead of ignoring it, and pins the pod at its latest tag.
+
 ## 0.1.1 (2026-12-09)
 
 - The README shows how to install and use the SDK.
