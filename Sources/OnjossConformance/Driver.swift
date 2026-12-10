@@ -120,7 +120,8 @@ private final class Driver {
 					return silenceable
 				},
 				platform: StderrPlatform(platform), credentialStore: { _ in MemoryStore() }, callKit: HeadlessCallKit(),
-				permissions: Granted(), voipToken: { nil }, timings: CallTimings(heartbeatMs: Int64(heartbeatMs))))
+				permissions: Granted(), voipToken: { nil }, timings: CallTimings(heartbeatMs: Int64(heartbeatMs)),
+				sdk: { "swift/\(OnjossSdk.version)" }))
 		try engine.configure(
 			OnjossConfig(
 				environmentId: "conformance", apiUrl: try text(request, "convexUrl"), siteUrl: try text(request, "siteUrl")))

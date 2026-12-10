@@ -113,4 +113,22 @@ final class MetricsTests: XCTestCase {
 		XCTAssertEqual(StatValue.number(1.5).text, "1.5")
 		XCTAssertEqual(StatValue.bool(true).text, "true")
 	}
+
+	func testReadsLossAsThisSideSeesItWithoutAReportFromThePeer() {
+		// An iPhone not sending audio gets no receiver report: what it received gives the loss (iOS, react-native).
+		let received = { (values: [String: StatValue]) in
+			sampleFromStats([self.pair(), Stat(type: "inbound-rtp", id: "in", values: values)]).packetLoss
+		}
+		XCTAssertEqual(received(["packetsLost": .number(5), "packetsReceived": .number(95), "jitter": .number(0.002)]), 0.05)
+		XCTAssertEqual(received(["packetsLost": .number(-2), "packetsReceived": .string("40")]), 0)
+		XCTAssertNil(received(["packetsLost": .number(0), "packetsReceived": .number(0)]))
+		XCTAssertNil(received(["packetsReceived": .number(10)]))
+		XCTAssertNil(received(["packetsLost": .number(1)]))
+		// The peer's report wins when it has one.
+		XCTAssertEqual(
+			sampleFromStats([
+				pair(), Stat(type: "remote-inbound-rtp", id: "x", values: ["fractionLost": .number(0.01)]),
+				Stat(type: "inbound-rtp", id: "in", values: ["packetsLost": .number(5), "packetsReceived": .number(95)]),
+			]).packetLoss, 0.01)
+	}
 }

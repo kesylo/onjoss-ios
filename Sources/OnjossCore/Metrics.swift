@@ -101,14 +101,29 @@ public func sampleFromStats(_ stats: [Stat]) -> MediaSample {
 		id?.text.flatMap { byId[$0] }?["candidateType"] == .string("relay")
 	}
 	let report = stats.first { $0.type == "remote-inbound-rtp" }
+	let inbound = stats.first { $0.type == "inbound-rtp" }
 	let bytes = (pair["bytesSent"]?.number ?? 0) + (pair["bytesReceived"]?.number ?? 0)
-	// Jitter as the peer saw our stream, else as we see theirs.
-	let jitter = report?["jitter"]?.number ?? stats.first { $0.type == "inbound-rtp" }?["jitter"]?.number
+	// Loss and jitter as the peer saw our stream, else as we see theirs.
+	let jitter = report?["jitter"]?.number ?? inbound?["jitter"]?.number
 	return MediaSample(
 		path: relay ? .relay : .direct,
 		relayBytes: relay ? Int64(bytes) : 0,
 		rttMs: pair["currentRoundTripTime"]?.number.map { ($0 * 1000 * 10).rounded() / 10 },
-		packetLoss: report?["fractionLost"]?.number,
+		packetLoss: report?["fractionLost"]?.number ?? receivedLoss(inbound),
 		jitterMs: jitter.map { $0 * 1000 }
 	)
+}
+
+/**
+ * The share of the peer's packets lost on the way here, since the stream started. libwebrtc has a
+ * `remote-inbound-rtp` only once the peer reported on RTP this side sent: none while this side sends no audio (an
+ * iPhone whose microphone is not running yet, the Simulator). `inbound-rtp` counts what arrives either way.
+ */
+private func receivedLoss(_ inbound: Stat?) -> Double? {
+	guard let lost = inbound?["packetsLost"]?.number, let received = inbound?["packetsReceived"]?.number else {
+		return nil
+	}
+	// Negative when duplicates outnumber losses.
+	let missing = max(lost, 0)
+	return missing + received > 0 ? missing / (missing + received) : nil
 }

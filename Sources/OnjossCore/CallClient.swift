@@ -52,8 +52,11 @@ public struct CallClientOptions {
 	public var timings: CallTimings
 	public var random: () -> Double
 	public var clock: Clock
-	/** Read at each registration: a Device registers again after an SDK update. */
-	public var sdkVersion: () -> String
+	/**
+	 * The `Onjoss-Sdk` value (`ios/<version>`, or the SDK that wraps this one), read at each sign-in and registration:
+	 * a Device JWT kept by another SDK or version is exchanged again, and a Device registers again after an update.
+	 */
+	public var sdk: () -> String
 
 	@MainActor
 	public init(
@@ -61,7 +64,7 @@ public struct CallClientOptions {
 		getSessionToken: @escaping () async throws -> String,
 		authorizeCall: @escaping (_ callee: String, _ context: String?) async throws -> String,
 		timings: CallTimings = CallTimings(), random: @escaping () -> Double = { Double.random(in: 0..<1) },
-		clock: Clock = SystemClock(), sdkVersion: @escaping () -> String = { OnjossSdk.version }
+		clock: Clock = SystemClock(), sdk: @escaping () -> String = { "ios/\(OnjossSdk.version)" }
 	) {
 		self.transport = transport
 		self.platform = platform
@@ -71,7 +74,7 @@ public struct CallClientOptions {
 		self.timings = timings
 		self.random = random
 		self.clock = clock
-		self.sdkVersion = sdkVersion
+		self.sdk = sdk
 	}
 }
 
@@ -127,7 +130,8 @@ public final class CallClient {
 		transport = options.transport
 		auth = Auth(
 			transport: options.transport, store: options.credentialStore, getSessionToken: options.getSessionToken,
-			log: { [platform = options.platform] level, message in platform.log(level, message) }, clock: options.clock)
+			log: { [platform = options.platform] level, message in platform.log(level, message) }, clock: options.clock,
+			sdk: options.sdk)
 		reporter = Reporter(transport: options.transport, peek: { [auth] in auth.peek() })
 		auth.onNewDevice = { [weak self] in
 			// A request found the kept Device revoked and signed in again: the new Device registers now.
@@ -188,7 +192,7 @@ public final class CallClient {
 		registered = info
 		emit()
 		let mark = fingerprint([
-			auth.deviceId, options.sdkVersion(), info.platform, info.appVersion, info.appIdentifier, info.voipToken,
+			auth.deviceId, options.sdk(), info.platform, info.appVersion, info.appIdentifier, info.voipToken,
 			info.fcmToken,
 		])
 		// The same registration twice at once is one request.

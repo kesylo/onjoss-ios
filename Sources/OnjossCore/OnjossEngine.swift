@@ -66,15 +66,15 @@ public struct OnjossDeps {
 	public let voipToken: () -> String?
 	public let clock: Clock
 	public let timings: CallTimings
-	/** Read at each registration, so an SDK that wraps this one may name its version after `configure`. */
-	public let sdkVersion: () -> String
+	/** `Onjoss-Sdk`, read at each sign-in and registration: an SDK wrapping this one may name itself after `configure`. */
+	public let sdk: () -> String
 
 	public init(
 		appVersion: String, appIdentifier: String, language: String,
 		createTransport: @escaping (_ convexUrl: String, _ siteUrl: String) -> Transport, platform: Platform,
 		credentialStore: @escaping (_ environmentId: String) -> CredentialStore, callKit: CallKit,
 		permissions: Permissions, voipToken: @escaping () -> String?, clock: Clock = SystemClock(),
-		timings: CallTimings = CallTimings(), sdkVersion: @escaping () -> String = { OnjossSdk.version }
+		timings: CallTimings = CallTimings(), sdk: @escaping () -> String = { "ios/\(OnjossSdk.version)" }
 	) {
 		self.appVersion = appVersion
 		self.appIdentifier = appIdentifier
@@ -87,7 +87,7 @@ public struct OnjossDeps {
 		self.voipToken = voipToken
 		self.clock = clock
 		self.timings = timings
-		self.sdkVersion = sdkVersion
+		self.sdk = sdk
 	}
 }
 
@@ -237,7 +237,7 @@ public final class OnjossEngine {
 				},
 				timings: deps.timings,
 				clock: deps.clock,
-				sdkVersion: deps.sdkVersion))
+				sdk: deps.sdk))
 		let commands = NativeCommands(self, client)
 		let ui = CallUi(
 			callKit: deps.callKit, copy: copy, clock: deps.clock, commands: commands,

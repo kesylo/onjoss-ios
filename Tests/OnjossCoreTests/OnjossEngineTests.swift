@@ -119,7 +119,7 @@ final class OnjossEngineTests: XCTestCase {
 
 	func testRegistersAgainUnderTheSdkVersionGivenAfterConfigureAsFlutterNamesItsOwnOnAnUpdate() async throws {
 		let app = try await EngineApp(w, "alice").ready()
-		app.sdkVersion = "10.0.0"
+		app.sdk = "flutter/10.0.0"
 		app.engine.voipTokenChanged()
 		await w.clock.settle()
 		XCTAssertEqual(w.onjoss.sentOf(.register).count, 2)
@@ -131,7 +131,7 @@ final class OnjossEngineTests: XCTestCase {
 			appVersion: "1", appIdentifier: "app.demo", language: "en", createTransport: { [w] _, _ in w!.onjoss },
 			platform: app.platform, credentialStore: { _ in MemoryStore() }, callKit: app.callKit,
 			permissions: app.permissions, voipToken: { nil })
-		XCTAssertEqual(deps.sdkVersion(), OnjossSdk.version)
+		XCTAssertEqual(deps.sdk(), "ios/\(OnjossSdk.version)")
 	}
 
 	func testRegistersARotatedTokenOnlyOnceSignedIn() async throws {

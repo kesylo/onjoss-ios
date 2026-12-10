@@ -1,6 +1,6 @@
 // swift-tools-version: 5.10
-// The Onjoss iOS SDK (ADR 0048). Released from packages/sdk-swift to its public mirror repo, where this file sits at
-// the root for SwiftPM; Onjoss.podspec is the CocoaPods side.
+// The Onjoss iOS SDK: calls between your app's users. Docs: https://onjoss.app/en/docs/ios
+// Onjoss.podspec is the same SDK for CocoaPods.
 import PackageDescription
 
 let strict: [SwiftSetting] = [.enableExperimentalFeature("StrictConcurrency")]
@@ -31,7 +31,7 @@ let package = Package(
 			swiftSettings: strict),
 		// iOS: CallKit, PushKit, Keychain and the SwiftUI call screen (empty on macOS).
 		.target(name: "Onjoss", dependencies: ["OnjossCore", "OnjossMedia", "OnjossConvex"], swiftSettings: strict),
-		// The conformance driver (C26): `OnjossEngine` over the real transport, the Convex link and WebRTC on macOS.
+		// Onjoss's own test driver on macOS: `OnjossEngine` over the real transport, the Convex link and WebRTC.
 		.executableTarget(
 			name: "OnjossConformance", dependencies: ["OnjossCore", "OnjossMedia", "OnjossConvex"],
 			swiftSettings: strict),

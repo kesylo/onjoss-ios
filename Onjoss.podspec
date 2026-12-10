@@ -1,5 +1,5 @@
-# The CocoaPods side of the Onjoss iOS SDK (ADR 0048, ADR 0052). Released with Package.swift to the public mirror
-# repo; apps install it from git (`pod 'Onjoss', :git => …, :tag => …`): the CocoaPods trunk is read-only.
+# The Onjoss iOS SDK for CocoaPods; Package.swift is the same SDK for SwiftPM. Install it from git
+# (`pod 'Onjoss', :git => …, :tag => …`): it is not on the CocoaPods trunk. Docs: https://onjoss.app/en/docs/ios
 # One module, `Onjoss`: OnjossCore, OnjossMedia and the iOS layer. convex-swift has no pod, so the Call link polls
 # over HTTP (PollingLink) instead of the Convex WebSocket.
 Pod::Spec.new do |s|

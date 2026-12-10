@@ -12,6 +12,9 @@ public func floorRaise(_ value: String?) -> String? {
 	return raw.range(of: "^[1-9][0-9]{0,3}@[0-9]{4}-[0-9]{2}-[0-9]{2}$", options: .regularExpression) != nil ? raw : nil
 }
 
+/** The note naming the SDK (`Onjoss-Sdk`) the kept JWT was exchanged by. */
+let sdkNote = "sdk"
+
 /**
  * Sign-in for one Device (ADR 0012): the Device credential first, so a phone woken by push signs in without the
  * Integrator's backend; a Session token only for a first sign-in or once the credential is revoked. The JWT is kept
@@ -24,6 +27,12 @@ final class Auth {
 	private let getSessionToken: () async throws -> String
 	private let log: (LogLevel, String) -> Void
 	private let clock: Clock
+	/**
+	 * The `Onjoss-Sdk` this launch sends. Onjoss records it on the Device only at a token exchange, and Call summaries
+	 * name it: a JWT kept by another SDK or version (an update, or another app under the same bundle ID, since the
+	 * Keychain outlives an uninstall) is exchanged again, not reused. Nil: no check.
+	 */
+	private let sdk: () -> String?
 	/** Onjoss issued a new Device: it has no push token yet. */
 	var onNewDevice: () -> Void = {}
 	private var current: TokenGrant?
@@ -38,8 +47,9 @@ final class Auth {
 
 	init(
 		transport: Transport, store: CredentialStore, getSessionToken: @escaping () async throws -> String,
-		log: @escaping (LogLevel, String) -> Void, clock: Clock
+		log: @escaping (LogLevel, String) -> Void, clock: Clock, sdk: @escaping () -> String? = { nil }
 	) {
+		self.sdk = sdk
 		self.transport = transport
 		self.store = store
 		self.getSessionToken = getSessionToken
@@ -70,16 +80,20 @@ final class Auth {
 			throw OnjossError("not_signed_in")
 		}
 		current = grant
+		let exchangedBy = sdk()
 		if let credential = grant.deviceCredential {
-			// A new Device starts without notes: it registers again.
+			// A new Device starts with no other note: it registers again.
 			try await save(
-				StoredDevice(deviceId: grant.deviceId, credential: credential, token: grant.token, expiresAt: grant.expiresAt))
+				StoredDevice(
+					deviceId: grant.deviceId, credential: credential, token: grant.token, expiresAt: grant.expiresAt,
+					notes: exchangedBy.map { [sdkNote: $0] } ?? [:]))
 			onNewDevice()
 		} else if var kept = known, kept.token != grant.token {
 			// From the kept credential, read by `fromCredential` in this same epoch. Best effort: unsaved, the next launch
 			// exchanges again.
 			kept.token = grant.token
 			kept.expiresAt = grant.expiresAt
+			if let exchangedBy { kept.notes[sdkNote] = exchangedBy }
 			try? await save(kept)
 		}
 		if let deprecation = grant.deprecation, !warned {
@@ -92,8 +106,10 @@ final class Auth {
 	/** From the Device credential alone; nil without one, or once Onjoss revoked it. */
 	private func fromCredential(started: Int, force: Bool) async throws -> String? {
 		guard let device = try await stored() else { return nil }
-		// Kept by an earlier launch and still valid: no exchange, so no write (ADR 0008).
-		if !force, let token = device.token, let expiresAt = device.expiresAt, expiresAt - refreshMarginMs > clock.now() {
+		// Kept by an earlier launch of this same SDK and still valid: no exchange, so no write (ADR 0008).
+		if !force, let token = device.token, let expiresAt = device.expiresAt, expiresAt - refreshMarginMs > clock.now(),
+			device.notes[sdkNote] == sdk()
+		{
 			return try await adopt(TokenGrant(token: token, expiresAt: expiresAt, deviceId: device.deviceId), started: started)
 		}
 		do {

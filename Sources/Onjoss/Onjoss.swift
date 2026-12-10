@@ -91,7 +91,7 @@ public enum Onjoss {
 				appIdentifier: Bundle.main.bundleIdentifier ?? "", language: language,
 				createTransport: transport, platform: media,
 				credentialStore: { KeychainCredentialStore(environmentId: $0) }, callKit: callKit,
-				permissions: PhonePermissions(), voipToken: { voip?.token }, sdkVersion: { sdk.version }))
+				permissions: PhonePermissions(), voipToken: { voip?.token }, sdk: { "\(sdk.name)/\(sdk.version)" }))
 		try created.configure(config)
 		_ = created.observe { state.snapshot = $0 }
 		state.snapshot = created.state

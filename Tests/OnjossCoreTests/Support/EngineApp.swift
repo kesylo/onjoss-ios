@@ -37,7 +37,7 @@ final class EngineApp {
 	let platform: FakeMedia.FakePlatform
 	var urls: [[String]] = []
 	var token: String? = "voip-1"
-	var sdkVersion = "9.9.9"
+	var sdk = "flutter/9.9.9"
 	var tokenReads = 0
 	private(set) var engine: OnjossEngine!
 	private var delivered = 0
@@ -61,7 +61,7 @@ final class EngineApp {
 					tokenReads += 1
 					return token
 				},
-				clock: world.clock, timings: world.timings, sdkVersion: { [unowned self] in sdkVersion }))
+				clock: world.clock, timings: world.timings, sdk: { [unowned self] in sdk }))
 	}
 
 	var call: OnjossCall? { engine.state.call }

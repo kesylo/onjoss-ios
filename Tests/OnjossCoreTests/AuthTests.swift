@@ -56,7 +56,7 @@ private final class Setup {
 	var newDevices = 0
 	private(set) var auth: Auth!
 
-	init(_ clock: TestClock, store: MemoryStore? = nil) {
+	init(_ clock: TestClock, store: MemoryStore? = nil, sdk: String? = nil) {
 		self.clock = clock
 		self.store = store ?? MemoryStore()
 		transport = Exchanges(clock: clock)
@@ -66,7 +66,7 @@ private final class Setup {
 				sessionTokens += 1
 				return "session"
 			},
-			log: { [unowned self] _, message in logs.append(message) }, clock: clock)
+			log: { [unowned self] _, message in logs.append(message) }, clock: clock, sdk: { sdk })
 		auth.onNewDevice = { [unowned self] in newDevices += 1 }
 	}
 }
@@ -196,6 +196,35 @@ final class AuthTests: XCTestCase {
 		XCTAssertNotEqual(refreshed, token)
 		XCTAssertEqual(late.transport.devices, [DeviceCredential(deviceId: "d1", credential: "odc_1")])
 		XCTAssertEqual(first.store.device?.token, refreshed)
+	}
+
+	func testExchangesAJwtKeptByAnotherSdkOrVersionSoOnjossRecordsTheOneRunning() async throws {
+		// A Flutter app signed in, then a native app with the same bundle ID found its Keychain item.
+		let flutter = Setup(clock, sdk: "flutter/0.1.3")
+		let kept = try await flutter.auth.token()
+		XCTAssertEqual(flutter.store.device?.notes, ["sdk": "flutter/0.1.3"])
+		let native = Setup(clock, store: flutter.store, sdk: "ios/0.1.2")
+		let exchanged = try await native.auth.token()
+		XCTAssertNotEqual(exchanged, kept)
+		XCTAssertEqual(native.transport.devices, [DeviceCredential(deviceId: "d1", credential: "odc_1")])
+		XCTAssertEqual(native.sessionTokens, 0)
+		XCTAssertEqual(flutter.store.device?.token, exchanged)
+		XCTAssertEqual(flutter.store.device?.notes, ["sdk": "ios/0.1.2"])
+		// The same SDK's next launch reuses it; an update exchanges again, and so does a JWT kept without the note.
+		let relaunch = Setup(clock, store: flutter.store, sdk: "ios/0.1.2")
+		let reused = try await relaunch.auth.token()
+		XCTAssertEqual(reused, exchanged)
+		XCTAssertEqual(relaunch.transport.devices.count, 0)
+		let updated = Setup(clock, store: flutter.store, sdk: "ios/0.1.3")
+		_ = try await updated.auth.existing()
+		XCTAssertEqual(updated.transport.devices.count, 1)
+		let older = Setup(
+			clock,
+			store: MemoryStore(StoredDevice(deviceId: "d1", credential: "odc_1", token: "old", expiresAt: epoch + 15 * 60_000)),
+			sdk: "ios/0.1.2")
+		let awaited = try await older.auth.token()
+		XCTAssertNotEqual(awaited, "old")
+		XCTAssertEqual(older.store.device?.notes, ["sdk": "ios/0.1.2"])
 	}
 
 	func testExchangesAgainWhenOnjossRefusedTheKeptJwt() async throws {
